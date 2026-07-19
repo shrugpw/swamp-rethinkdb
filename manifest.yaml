@@ -1,0 +1,30 @@
+manifestVersion: 1
+name: "@shrug/rethinkdb"
+version: "2026.07.18.5"
+description: "Manage a RethinkDB instance/cluster over ReQL (rethinkdb-ts driver, no REST API): ping/health, Rule-6 fan-out sync of cluster/servers/databases/tables/issues, per-table snapshot, an idempotent declarative `provision` entrypoint plus create/delete of databases/tables/indexes and reconfigure, and a per-table JSON `backup` export. Also ships a single-document atomic-CAS distributed lock (provisionLockTable/acquireLock/releaseLock/extendLock/inspectLock/forceRelease) and a verifyDatastore probe. Mutations are confirm-gated and audited on both success and failure."
+
+repository: https://github.com/shrugpw/swamp-rethinkdb
+
+additionalFiles:
+  - README.md
+  - LICENSE.txt
+
+models:
+  - rethinkdb.ts
+
+reports:
+  - rethinkdb_replica_health.ts
+
+skills:
+  - rethinkdb
+
+# Empty platforms == universal. The model talks the RethinkDB binary driver
+# protocol via the pure-JS rethinkdb-ts driver (node-compat sockets); no host
+# binaries are shelled out, so it runs anywhere.
+platforms: []
+
+labels:
+  - rethinkdb
+  - database
+  - reql
+  - nosql

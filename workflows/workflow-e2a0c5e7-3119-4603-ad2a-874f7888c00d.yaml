@@ -1,0 +1,62 @@
+id: e2a0c5e7-3119-4603-ad2a-874f7888c00d
+name: nightly-sync-backup
+# Nightly @shrug/rethinkdb operations chain (design §6): ping -> sync -> backup.
+#
+#   1. ping    — reachability/auth pre-flight (writes a `health` resource).
+#   2. sync    — Rule-6 fan-out snapshot of cluster/servers/databases/tables/
+#                issues (feeds the @shrug/rethinkdb-replica-health report).
+#   3. backup  — per-table JSON export (§7 v1) of a configured table, gated on
+#                a successful sync.
+#
+# Each step is gated `succeeded` on the previous one, so a connectivity failure
+# in `ping` short-circuits the chain. NOTE: `modelIdOrName: rethinkdb` must be a
+# model instance that exists in the repo running this workflow — this package is
+# a publish mirror with no instances of its own, so create one first, e.g.:
+#   swamp model create @shrug/rethinkdb rethinkdb
+# then run:  swamp workflow run nightly-sync-backup
+#            --input backup_db=<db> --input backup_table=<table>
+# (schedule it nightly via your host cron/systemd-timer invoking that command).
+tags: {}
+jobs:
+  - name: main
+    description: Nightly ping -> sync -> backup for a RethinkDB instance.
+    steps:
+      - name: ping
+        description: Reachability + auth pre-flight (writes a health resource).
+        task:
+          type: model_method
+          modelIdOrName: rethinkdb
+          methodName: ping
+        dependsOn: []
+        weight: 0
+        allowFailure: false
+      - name: sync
+        description: Rule-6 fan-out snapshot of cluster/servers/dbs/tables/issues.
+        task:
+          type: model_method
+          modelIdOrName: rethinkdb
+          methodName: sync
+        dependsOn:
+          - step: ping
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+      - name: backup
+        description: Per-table JSON export (§7 v1) of the configured table.
+        task:
+          type: model_method
+          modelIdOrName: rethinkdb
+          methodName: backup
+          inputs:
+            db: ${{ inputs.backup_db }}
+            table: ${{ inputs.backup_table }}
+        dependsOn:
+          - step: sync
+            condition:
+              type: succeeded
+        weight: 0
+        allowFailure: false
+    dependsOn: []
+    weight: 0
+version: 1
